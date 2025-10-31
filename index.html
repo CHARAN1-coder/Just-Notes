@@ -1,0 +1,74 @@
+<!-- Save as index.html -->
+<!doctype html>
+<html><head>
+<meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Just Notes</title>
+<style>
+ body{font-family:Inter;background:#0b1220;color:#e6eef6;margin:0;display:flex;justify-content:center;padding:22px}
+ .wrap{width:100%;max-width:1000px;display:grid;grid-template-columns:320px 1fr;gap:12px}
+ .panel{background:#071428;padding:14px;border-radius:10px}
+ input,textarea{width:100%;padding:8px;border-radius:8px;border:none;background:#081828;color:#e6eef6;margin-bottom:8px}
+ button{padding:8px 10px;border-radius:8px;border:none;background:#06b6d4;color:#012;cursor:pointer}
+ ul{list-style:none;padding:0;margin:0;max-height:60vh;overflow:auto}
+ li{padding:8px;border-radius:8px;margin-bottom:8px;background:#0b2636;cursor:pointer}
+ .search{margin-bottom:10px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="panel">
+    <h2>Notes</h2>
+    <input id="search" placeholder="Search notes..."/>
+    <button id="newNote">+ New Note</button>
+    <ul id="notesList"></ul>
+  </div>
+  <div class="panel" id="editorPanel">
+    <h2 id="noteTitle">Select or create a note</h2>
+    <input id="titleInp" placeholder="Title"/>
+    <textarea id="bodyInp" rows="12" placeholder="Write your note (supports **bold** with stars)"></textarea>
+    <div style="display:flex;gap:8px">
+      <button id="saveBtn">Save</button>
+      <button id="deleteBtn" style="background:#ef4444">Delete</button>
+      <button id="previewBtn">Preview</button>
+    </div>
+    <div id="preview" style="margin-top:10px;white-space:pre-wrap"></div>
+  </div>
+</div>
+
+<script>
+let notes = JSON.parse(localStorage.getItem('jn_notes')) || [];
+let currentId = null;
+const notesList = document.getElementById('notesList'), titleInp=document.getElementById('titleInp'),
+bodyInp=document.getElementById('bodyInp'), noteTitle=document.getElementById('noteTitle'),
+saveBtn=document.getElementById('saveBtn'), newNote=document.getElementById('newNote'),
+deleteBtn=document.getElementById('deleteBtn'), search=document.getElementById('search'),
+previewBtn=document.getElementById('previewBtn'), preview=document.getElementById('preview');
+
+function save(){ localStorage.setItem('jn_notes', JSON.stringify(notes)); renderList(); }
+function renderList(q=''){
+  notesList.innerHTML='';
+  notes.filter(n=>n.title.toLowerCase().includes(q)||n.body.toLowerCase().includes(q)).forEach(n=>{
+    const li=document.createElement('li'); li.textContent=n.title||'Untitled'; li.onclick=()=>openNote(n.id);
+    notesList.appendChild(li);
+  });
+}
+function openNote(id){
+  const n = notes.find(x=>x.id===id); if(!n) return;
+  currentId = id; titleInp.value=n.title; bodyInp.value=n.body; noteTitle.textContent=n.title || 'Note';
+  preview.innerHTML='';
+}
+newNote.onclick=()=>{ currentId=null; titleInp.value=''; bodyInp.value=''; noteTitle.textContent='New Note'; preview.innerHTML=''; }
+saveBtn.onclick=()=>{
+  const t=titleInp.value.trim(), b=bodyInp.value;
+  if(currentId){ const n=notes.find(x=>x.id===currentId); n.title=t; n.body=b; n.updated=Date.now(); }
+  else { notes.unshift({id:Date.now(),title:t,body:b,created:Date.now()}); }
+  save();
+}
+deleteBtn.onclick=()=>{
+  if(!currentId) return; if(confirm('Delete this note?')){ notes = notes.filter(n=>n.id!==currentId); currentId=null; titleInp.value=''; bodyInp.value=''; save(); }
+}
+search.oninput=(e)=>renderList(e.target.value.toLowerCase());
+previewBtn.onclick=()=>{ preview.innerHTML = bodyInp.value.replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>'); }
+renderList();
+</script>
+</body></html>
